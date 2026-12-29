@@ -98,7 +98,12 @@ def test_serve_is_one_process_that_stops_when_told(
     (tmp_path / "config.toml").write_text(text)
     serve = [sys.executable, "-m", "earthshine", "--config", "config.toml", "serve"]
     env = {**os.environ, "PYTHONPATH": str(ROOT)}
-    first = subprocess.Popen(serve, cwd=tmp_path, env=env, stderr=subprocess.PIPE)
+    # A shell starts a background job deaf to interrupts, and it must still stop.
+    ignoring = signal.signal(signal.SIGINT, signal.SIG_IGN)
+    try:
+        first = subprocess.Popen(serve, cwd=tmp_path, env=env, stderr=subprocess.PIPE)
+    finally:
+        signal.signal(signal.SIGINT, ignoring)
     try:
         eventually(lambda: fake.identifies, "bot online")
         second = subprocess.run(

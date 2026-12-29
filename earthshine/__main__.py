@@ -67,7 +67,9 @@ async def run(config: Config) -> None:
 
 
 def serve(config: Config) -> None:
-    # asyncio stops cleanly for an interrupt, so a service manager sends one too.
+    # asyncio stops cleanly for an interrupt, so a service manager sends one too. A
+    # background job starts out ignoring them.
+    signal.signal(signal.SIGINT, signal.default_int_handler)
     signal.signal(signal.SIGTERM, lambda *_: signal.raise_signal(signal.SIGINT))
     with contextlib.suppress(KeyboardInterrupt):
         asyncio.run(run(config))
