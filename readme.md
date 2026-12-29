@@ -89,6 +89,7 @@ Start-ScheduledTask earthshine
 ```
 
 run `Stop-ScheduledTask earthshine`, then start it, to apply a change to the config.
+its last result reads `0x800710E0` once it has refused a second copy, which is normal.
 
 ## who is heard
 
