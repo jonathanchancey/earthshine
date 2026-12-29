@@ -5,6 +5,7 @@ import os
 import sqlite3
 import subprocess
 import threading
+import time
 import urllib.error
 import urllib.request
 from collections.abc import Iterator
@@ -352,17 +353,44 @@ def typing(fake: FakeDiscord) -> int:
     return sum(path.endswith("/typing") for _, path in fake.requests)
 
 
+@pytest.mark.parametrize(
+    ("tool", "answer"),
+    [
+        ("send", {"text": "hi"}),
+        ("react", {"message": 1, "emoji": "\N{WAVING HAND SIGN}"}),
+    ],
+)
 def test_it_types_until_it_has_answered(
-    server: Woken, fake: FakeDiscord, t3: FakeT3
+    server: Woken, fake: FakeDiscord, t3: FakeT3, tool: str, answer: dict[str, Any]
 ) -> None:
     t3.status = "running"
     fake.post(server.dm, "hello", KIM)
     eventually(lambda: typing(fake) > 2, "typing")
-    server.call("send", channel="c3", text="hi")
+    server.call(tool, channel="c3", **answer)
     shown = typing(fake)
     waited = t3.attempts["t3_thread_wait"]
     eventually(lambda: t3.attempts["t3_thread_wait"] > waited + 3, "more of the turn")
     assert typing(fake) <= shown + 1
+
+
+def test_it_stops_typing_when_a_long_turn_leaves_a_message_unanswered(
+    server: Woken, fake: FakeDiscord, t3: FakeT3, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(waker, "TYPING_SECONDS", 0.3)
+    t3.status = "running"
+
+    def types_then_stops() -> None:
+        before = typing(fake)
+        fake.post(server.dm, "thanks", KIM)
+        eventually(lambda: typing(fake) > before, "typing")
+        time.sleep(0.5)
+        shown, waited = typing(fake), t3.attempts["t3_thread_wait"]
+        eventually(lambda: t3.attempts["t3_thread_wait"] > waited + 3, "the turn")
+        assert typing(fake) == shown
+
+    types_then_stops()
+    # The next message joins the same turn and shows it again.
+    types_then_stops()
 
 
 def test_a_failed_turn_is_said_once_until_one_succeeds(

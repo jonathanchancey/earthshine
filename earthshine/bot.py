@@ -47,8 +47,8 @@ class Bot:
         self.ledger = ledger
         self.gateway = Gateway(config.token, api, self._hear, self._listens)
         self.published = Signal()
-        # Called with a channel's id once the bot has said something there.
-        self.on_spoke: list[Callable[[str], None]] = []
+        # Called with a channel's id once the bot has spoken or reacted there.
+        self.on_answered: list[Callable[[str], None]] = []
         self._held = Signal()
         self._work: set[asyncio.Task[Any]] = set()
         # Positions reached while catching up, kept back until that is done.
@@ -380,9 +380,12 @@ class Bot:
                 ).number
                 for id in ids
             ]
-        for spoke in self.on_spoke:
-            spoke(channel_id)
+        self._answered(channel_id)
         return {"channel": channel.handle, "messages": numbers}
+
+    def _answered(self, channel_id: str) -> None:
+        for answered in self.on_answered:
+            answered(channel_id)
 
     async def send(
         self,
@@ -433,6 +436,7 @@ class Bot:
         await self._ask(
             "react", channel_id=place.id, message_id=target.id, emoji=wanted
         )
+        self._answered(place.id)
         return {"channel": place.handle, "message": message}
 
     async def edit(self, channel: str, message: int, text: str) -> Record:

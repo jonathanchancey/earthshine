@@ -2,8 +2,8 @@
 
 T3 cannot subscribe to another server's events, so this carries them over. One
 bot serves one long-lived thread: the events since the last wake become a letter,
-the letter is sent as a message, and the bot shows itself typing until the turn
-ends or it speaks.
+the letter is sent as a message, and the bot shows itself typing until it answers,
+the turn ends, or it has plainly gone on with other work.
 """
 
 import asyncio
@@ -33,6 +33,8 @@ MAX_LETTER = 100_000
 FAULTS = {"thread_not_sendable", "invalid_request", "failed", "-32602"}
 # Discord shows typing for about ten seconds after each request.
 TYPING_MS = 7000
+# A turn can run for hours, and may choose to leave a message unanswered.
+TYPING_SECONDS = 120.0
 RETRY_SECONDS = (1, 2, 5, 15, 30, 60)
 WARN_DAYS = 3
 HOUR = 3600.0
@@ -48,8 +50,9 @@ class Waker:
         self.bot = bot
         self.wake = wake
         self.t3 = t3
-        # Channels each running turn has yet to answer in, by run.
-        self._turns: dict[str, set[str]] = {}
+        # Channels each running turn has yet to answer in, and when to stop typing
+        # there, by run.
+        self._turns: dict[str, dict[str, float]] = {}
         self._watching: set[asyncio.Task[None]] = set()
         # When a message from someone who is not an instructor last woke the thread.
         self._wakes: deque[float] = deque()
@@ -58,7 +61,7 @@ class Waker:
         # Channels told that a turn failed, until one succeeds.
         self._failed: set[str] = set()
         self._warned = False
-        bot.on_spoke.append(self._answered)
+        bot.on_answered.append(self._answered)
 
     async def run(self) -> None:
         while True:
@@ -232,13 +235,14 @@ class Waker:
 
     def _answered(self, channel: str) -> None:
         for channels in self._turns.values():
-            channels.discard(channel)
+            channels.pop(channel, None)
 
     def _follow(self, run: str, status: str, channels: Sequence[str]) -> None:
+        until = dict.fromkeys(channels, time.monotonic() + TYPING_SECONDS)
         if run in self._turns:
-            self._turns[run].update(channels)
+            self._turns[run].update(until)
             return
-        self._turns[run] = set(channels)
+        self._turns[run] = until
         task = asyncio.create_task(self._watch(run, status, channels[-1]))
         self._watching.add(task)
         task.add_done_callback(self._watching.discard)
@@ -258,12 +262,13 @@ class Waker:
             await self._say(last, "the turn failed. the reason is in t3 code")
 
     async def _ended(self, run: str, status: str) -> str:
-        """How the turn ended. The bot shows itself typing while it works."""
+        """How the turn ended. The bot shows itself typing at first."""
         asked = False
         while status not in FINISHED:
             if status in WORKING and not asked:
-                for channel in list(self._turns[run]):
-                    await self.bot.typing(channel)
+                for channel, until in list(self._turns[run].items()):
+                    if time.monotonic() < until:
+                        await self.bot.typing(channel)
             seen = await self.t3.call(
                 "t3_thread_wait",
                 threadId=self.wake.thread,
