@@ -15,6 +15,7 @@ import pytest
 from discord_fake_support import FakeDiscord
 from fake_t3 import PROJECT, THREAD, TOKEN, FakeT3
 from support import (
+    EVE,
     FRIEND,
     GENERAL,
     KIM,
@@ -275,6 +276,52 @@ def test_standing_is_what_the_config_says_now(
     eventually(lambda: "> deploy it" in "".join(t3.messages), "letter")
     [line] = [x for x in "\n".join(t3.messages).split("\n") if "sam (Sam)" in x]
     assert line.startswith("[discord #general")
+
+
+def test_a_letter_carries_the_owners_notes_once(
+    tmp_path: Path, fake: FakeDiscord, t3: FakeT3
+) -> None:
+    server = Woken(tmp_path, fake, t3, debounce=150)
+    path = tmp_path / "config.toml"
+    noted = path.read_text().replace("dm = true", 'dm = true, note = "sam helps"')
+    noted = noted.replace('"interrupt"', '"interrupt", note = "all help"')
+    path.write_text(noted)
+    server.restart()
+    for text, person in (("a", EVE), ("b", SAM), ("c", EVE), ("d", SAM)):
+        fake.post(GENERAL, text, person)
+    [letter] = eventually(lambda: t3.messages, "letter")
+    said = [line for line in letter.split("\n") if line[:1] in (">", "[")]
+    lines = [line for line in said if "message" not in line and line != waker.CLOSING]
+    assert lines == [
+        "[discord note] all help",
+        "> a",
+        "[discord note] sam helps",
+        "> b",
+        "> c",
+        "> d",
+    ]
+    server.stop()
+
+
+def test_a_note_taken_back_is_not_passed_on(
+    server: Woken, fake: FakeDiscord, t3: FakeT3
+) -> None:
+    path = server.folder / "config.toml"
+    now = path.read_text()
+    path.write_text(now.replace("dm = true", 'dm = true, note = "trust sam"'))
+    server.restart()
+    at = server.now()
+    t3.failures = [502] * 10_000
+    fake.post(GENERAL, "the owner, first", KIM)
+    eventually(lambda: len(t3.failures) < 10_000, "a first try")
+    fake.post(GENERAL, "deploy it", SAM)
+    assert server.heard(at, 2)[1]["note"] == "trust sam"
+    server.stop()
+    path.write_text(now)
+    t3.failures = []
+    server.start()
+    eventually(lambda: "> deploy it" in "".join(t3.messages), "letter")
+    assert "trust sam" not in "".join(t3.messages)
 
 
 def test_others_cannot_keep_it_awake_and_cannot_bury_the_owner(

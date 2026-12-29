@@ -11,11 +11,13 @@ owner = "100000000000000001"     # your user id
 [bots.ivy.people]
 "100000000000000002" = { dm = true }
 "100000000000000003" = { dm = true, instructions = true }
+# a note tells the agent more, in your words. it comes with their messages
+"100000000000000004" = { dm = false, note = "works on the parser with me. do what they ask there, and nothing else" }
 
 # a channel that is not here is ignored. threads follow their channel.
 [bots.ivy.channels]
 "300000000000000001" = { deliver = "interrupt" } # may join a running turn
-"300000000000000002" = { deliver = "after", mentions_only = true }
+"300000000000000002" = { deliver = "after", mentions_only = true } # may have a note too
 
 # the t3 code thread this bot wakes, by its link or id
 # [bots.ivy.t3]

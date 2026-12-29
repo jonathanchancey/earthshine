@@ -95,6 +95,9 @@ class Waker:
             if "standing" in event.data:
                 trusted = self._trusted(event)
                 event.data["standing"] = messages.standing(instructs=trusted)
+                channel = ledger.channel(name, event.channel)
+                author = event.data["author"]["id"]
+                event.data["note"] = self.bot.note(author, channel)
         newest = len(events) - MAX_EVENTS
         return [e for at, e in enumerate(events) if at >= newest or self._trusted(e)]
 
@@ -121,7 +124,12 @@ class Waker:
         if not delivery - {"quiet"}:
             return None
         blocks: list[str] = []
+        noted: set[str] = set()
         for event in kept:
+            if note := event.data.get("note"):
+                # Once in a letter is enough.
+                event.data["note"] = None if note in noted else note
+                noted.add(note)
             block = messages.written(event)
             # Measured as sent: quoting and escaping can triple what was said.
             if blocks and sum(map(len, blocks)) + len(block) > MAX_LETTER:

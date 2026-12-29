@@ -103,6 +103,11 @@ its last result reads `0x800710E0` once it has refused a second copy, which is n
 only the user id counts, never a name. people without `dm` who try are listed by
 `inspect`.
 
+a `note` on a person or a channel tells the agent more in your words, such as who may
+ask for changes to what. a person's own note replaces the channel's. it comes with
+their messages, and nobody on discord can write one. it guides the agent, but only the
+thread's permission mode limits it.
+
 discord sends a bot everything said in every channel it can view. what comes from a
 channel the config leaves out is dropped unread. to keep discord from sending it, deny
 the bot's role **view channel** there.

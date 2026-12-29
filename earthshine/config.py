@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import unquote
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 # People who use a bot must be offered the source it runs, by the license. A changed
 # copy names its own.
 SOURCE = "https://github.com/jonathanchancey/earthshine"
@@ -31,12 +31,15 @@ class ConfigError(Exception):
 class Person:
     dm: bool
     instructions: bool
+    # What the owner tells the agent about them, on one line.
+    note: str | None
 
 
 @dataclass(frozen=True)
 class Channel:
     deliver: Delivery
     mentions_only: bool
+    note: str | None
 
 
 @dataclass(frozen=True)
@@ -164,18 +167,24 @@ def write_private(path: Path, text: str) -> None:
     draft.replace(path)
 
 
+def _note(table: Table) -> str | None:
+    return " ".join(table.take("note", str, default="").split()) or None
+
+
 def _person(table: Table) -> Person:
     with table:
         dm = table.take("dm", bool, default=True)
-        return Person(dm, table.take("instructions", bool, default=False))
+        instructions = table.take("instructions", bool, default=False)
+        return Person(dm, instructions, _note(table))
 
 
 def _channel(table: Table) -> Channel:
     with table:
         mentions_only = table.take("mentions_only", bool, default=False)
+        note = _note(table)
         match table.take("deliver", str, default="after"):
             case "interrupt" | "after" as deliver:
-                return Channel(deliver, mentions_only)
+                return Channel(deliver, mentions_only, note)
         raise ConfigError(f'{table.where}.deliver is "interrupt" or "after"')
 
 

@@ -48,6 +48,15 @@ def test_a_missing_secret_is_made_for_this_user_alone(tmp_path: Path) -> None:
         assert stat.S_IMODE(path.stat().st_mode) == 0o600
 
 
+def test_a_note_is_one_line(tmp_path: Path) -> None:
+    text = '"""\n  helps with\n\n  the parser """'
+    config = f'{BOT}\n[bots.ivy.people]\n"{FRIEND}" = {{ note = {text} }}'
+    config += f'\n[bots.ivy.channels]\n"{STRANGER}" = {{ note = " " }}'
+    bot = loaded(tmp_path, config).bots["ivy"]
+    assert bot.people[FRIEND].note == "helps with the parser"
+    assert bot.channels[STRANGER].note is None
+
+
 def test_standing_follows_the_id(tmp_path: Path) -> None:
     people = f'[bots.ivy.people]\n"{FRIEND}" = {{ dm = false, instructions = true }}'
     bot = loaded(tmp_path, f"{BOT}\n{people}").bots["ivy"]
@@ -110,7 +119,9 @@ def test_the_example_is_a_config(tmp_path: Path) -> None:
     # The part about T3 Code is there to be switched on.
     example = re.sub(r"^# (?=\[bots.ivy.t3\]|thread|conv)", "", example, flags=re.M)
     bot = loaded(tmp_path, example).bots["ivy"]
-    assert [person.instructions for person in bot.people.values()] == [False, True]
+    people = list(bot.people.values())
+    assert [person.instructions for person in people] == [False, True, False]
+    assert [bool(person.note) for person in people] == [False, False, True]
     assert [rule.deliver for rule in bot.channels.values()] == ["interrupt", "after"]
     assert bot.wake is not None
     assert (bot.wake.thread, bot.wake.conversation_wakes_per_hour) == ("thread", 20)

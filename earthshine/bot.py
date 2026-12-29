@@ -127,6 +127,14 @@ class Bot:
     def _listens(self, channel: str, parent: str | None) -> bool:
         return self._rule(channel, parent) is not None
 
+    def note(self, author: str, channel: Channel) -> str | None:
+        """What the owner says about someone or, failing that, about the channel."""
+        person = self.config.people.get(author)
+        if person and person.note:
+            return person.note
+        rule = self._rule(channel.id, channel.parent)
+        return rule.note if rule else None
+
     def _quiet_ms(self, *, dm: bool) -> int:
         """How long a channel must be quiet first. In a server it varies, so bots
         woken by one message start apart and the later one sees the earlier."""
@@ -151,6 +159,8 @@ class Bot:
             record = self._record(raw, channel, live=True)
             record["mentions_bot"] = raw["mentions_me"]
             record["delivery"] = rule.deliver if rule else "interrupt"
+            if note := self.note(author, channel):
+                record["note"] = note
             sent = messages.milliseconds(raw["timestamp"]) or now_ms()
             self._hold(raw["id"], "message.received", channel, record, sent)
 
@@ -475,6 +485,7 @@ class Bot:
                     "server": channel.server,
                     "deliver": rule.deliver,
                     "mentions_only": rule.mentions_only,
+                    "note": rule.note,
                 }
                 for channel, rule in self._configured()
             ]

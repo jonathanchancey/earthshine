@@ -1,6 +1,6 @@
 [project]
 name = "earthshine"
-version = "0.1.0"
+version = "0.2.0"
 description = "a discord presence for agents, served over mcp"
 license = "AGPL-3.0-only WITH Classpath-exception-2.0"
 license-files = ["LICENSE", "earthshine/albedo/AUTHORS.md"]
