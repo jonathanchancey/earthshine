@@ -1,0 +1,14 @@
+{
+  "upstream": "https://tangled.org/okami.mom/albedo",
+  "commit": "5f6db9aa98daf0566b2ea2fdd59f743a07361e40",
+  "sha256": {
+    "LICENSE": "7595d94db4ceb25ec8c0de9751a0b12cbed023301b8ee2b1ee7b1f942a2f7d19",
+    "earthshine/albedo/AUTHORS.md": "490a545f1c0a6d95f0e94173e7b1e2ee8556ed68bd004108534ce00bdd52783c",
+    "earthshine/albedo/albedo_discord.py": "493762889d1b5627e877f97d0712af2d27286464148ed610857686c5163541dc",
+    "earthshine/albedo/albedo_proxy.py": "696000f46d1070e220b46adb040d6fab834f62deffc52852e5139a5b5ee3891d",
+    "earthshine/albedo/albedo_proxy_http.py": "383e9b6fa9a2bd62b91a8274c7e0fae617e4958230e69d7bd25099afd7963a3e",
+    "earthshine/albedo/albedo_ws.py": "4ed7884edac79fbe0daa81b1513beb36289b5a7bd08518dc50fc5c9af632e0ec",
+    "tests/albedo/discord_fake_support.py": "ea4d5211854ab39af8e77ca74cbd86d7d79be96e06cbd100703dd60ecd36f552",
+    "tests/albedo/wait.py": "650ad74e6d7d2ae1dcdb0f64fdebe016e59ea50ecb7e51f3ddf6482fc18ee54e"
+  }
+}
